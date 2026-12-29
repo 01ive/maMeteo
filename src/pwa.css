@@ -1,0 +1,82 @@
+#install-pwa-btn {
+    padding: 4px 8px;
+    font-size: 14px;
+    line-height: 1.2;
+    cursor: pointer;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background-color: #fff;
+    color: #2980b9;
+    font-weight: bold;
+    transition: all 0.2s;
+    box-shadow: 0 0 2px rgba(0, 0, 0, 0.4);
+}
+
+#install-pwa-btn:hover {
+    background-color: #e8f4f8;
+    border-color: #2980b9;
+}
+
+#install-pwa-btn[hidden] {
+    display: none;
+}
+
+.pwa-banner {
+    position: fixed;
+    left: 50%;
+    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 2500;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 500;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22);
+    max-width: calc(100vw - 24px);
+    white-space: nowrap;
+}
+
+.pwa-banner[hidden] {
+    display: none;
+}
+
+.pwa-banner--offline {
+    background-color: #2c3e50;
+    color: #fff;
+}
+
+.pwa-banner--update {
+    background-color: #2980b9;
+    color: #fff;
+}
+
+.pwa-banner button {
+    border: none;
+    border-radius: 999px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 10px;
+}
+
+.pwa-banner__action {
+    background-color: #fff;
+    color: #1f6391;
+}
+
+.pwa-banner__action:hover {
+    background-color: #e8f4f8;
+}
+
+.pwa-banner__close {
+    background: transparent;
+    color: rgba(255, 255, 255, 0.85);
+    padding: 2px 6px !important;
+}
+
+.pwa-banner__close:hover {
+    color: #fff;
+}

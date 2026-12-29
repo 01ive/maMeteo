@@ -2,8 +2,18 @@
 <html lang="fr">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>ma Météo</title>
+    <meta name="description" content="Prévisions météo, vents en altitude, émagramme et balises Pioupiou.">
+    <meta name="theme-color" content="#2980b9">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="default">
+    <meta name="apple-mobile-web-app-title" content="ma Météo">
+    <link rel="manifest" href="./manifest.webmanifest">
+    <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
+    <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+    <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
     
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
@@ -26,6 +36,9 @@
     <script type="module" src="src/common.js"></script>
     <script type="module" src="src/measure.js"></script>
     <link rel="stylesheet" href="src/measure.css"/>
+
+    <script type="module" src="src/pwa.js"></script>
+    <link rel="stylesheet" href="src/pwa.css"/>
 
     <style>
         :root {
@@ -301,7 +314,7 @@
                 box-shadow: 0 -3px 0 #fff, 0 3px 0 #fff;
             }
 
-            #search-box { top: 10px; left: 10px; right: 10px; width: calc(100% - 20px); }
+            #search-box { top: calc(10px + env(safe-area-inset-top, 0px)); left: 10px; right: 10px; width: calc(100% - 20px); }
             #search-input { width: 100%; }
             #right-panel { flex: 0 0 55vh; width: 100%; min-height: 0; overflow-y: auto; border-left: none; border-top: none; padding: 10px 10px calc(20px + env(safe-area-inset-bottom, 20px)) 10px; }
             .top-bar h2 { font-size: 1.2rem; }
@@ -381,7 +394,8 @@
                     </span>
                 </span>
             </h2>
-            <div id="help" style="font-size: 20px;">
+            <div id="help" style="display: flex; align-items: center; gap: 6px; font-size: 20px;">
+                <button id="install-pwa-btn" type="button" title="Installer l'application" aria-label="Installer l'application" hidden>📲</button>
                 <a href="https://github.com/01ive/maMeteo" title="Info" style="text-decoration: none;">ℹ️</a>
             </div>
         </div>
