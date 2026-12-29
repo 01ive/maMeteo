@@ -1,53 +1,225 @@
-#config-btn {
-    background: none;
-    border: none;
-    font-size: 22px;
-    cursor: pointer;
-    z-index: 10;
-    transition: transform 0.3s ease;
-    padding: 0;
-    display: flex;
-    align-items: center;
+#config-btn svg {
+    transition: transform 0.35s ease;
 }
-#config-btn:hover { transform: rotate(360deg); }
+#config-btn:hover svg {
+    transform: rotate(90deg);
+}
+
+#config-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    background: rgba(15, 23, 42, 0.48);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+}
+
+#config-backdrop.is-open {
+    display: flex;
+}
 
 #config-modal {
-    display: none;
-    position: absolute;
-    top: 50px;
-    left: 15px;
-    background: white;
+    display: block;
+    position: relative;
+    background: var(--surface-color);
+    color: var(--text-color);
     padding: 20px;
-    border-radius: 8px;
-    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
-    z-index: 1000;
-    width: 300px;
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-lg);
+    width: min(360px, 100%);
+    max-height: min(86vh, 660px);
+    overflow-y: auto;
     border: 1px solid var(--border-color);
     font-size: 13px;
 }
-#config-modal h3 { margin: 0 0 15px 0; font-size: 16px; color: #2c3e50; border-bottom: 2px solid #eee; padding-bottom: 5px; }
-.config-section { margin-bottom: 15px; }
-.config-section strong { display: block; margin-bottom: 10px; color: #2980b9; }
-.config-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
-.config-row label { color: #555; }
-.config-row input { width: 60px; padding: 4px; border: 1px solid #ccc; border-radius: 4px; text-align: center; }
 
-.config-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
-.config-actions button { padding: 6px 12px; font-size: 13px; cursor: pointer; border: none; border-radius: 4px; font-weight: bold; }
-.btn-save { background-color: #2980b9; color: white; }
-.btn-cancel { background-color: #eee; color: #333; }
-
-.wind-light { color: #2ecc71; }
-.wind-mod   { color: #f1c40f; }
-.wind-strong{ color: #e67e22; }
-.wind-gale  { color: #e74c3c; }
-.wind-hurricane { color: #8e44ad; }
-
-
-@media (max-width: 768px) {
-    #config-modal { 
-        width: 90%; left: 5%; /* Center horizontally */
-        top: 50vh; transform: translateY(-50%); /* Center vertically */
-        position: fixed; 
-    }
+.config-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 12px;
+    margin-bottom: 16px;
 }
+
+#config-modal h3 {
+    margin: 0;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-color);
+}
+
+.config-close-btn {
+    width: 30px;
+    height: 30px;
+    border-radius: var(--radius-sm);
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.config-close-btn:hover {
+    background: var(--surface-hover);
+    color: var(--text-color);
+}
+
+.config-section {
+    margin-bottom: 16px;
+    padding: 12px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+}
+
+.config-section strong {
+    display: block;
+    margin-bottom: 10px;
+    color: var(--accent-color);
+    font-size: 12.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+.config-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+    gap: 10px;
+}
+
+.config-row:last-child {
+    margin-bottom: 0;
+}
+
+.config-row label {
+    color: var(--text-color);
+    font-size: 13px;
+}
+
+.config-row input {
+    width: 76px;
+    padding: 5px 8px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--surface-color);
+    color: var(--text-color);
+    text-align: center;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    outline: none;
+    transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.config-row input:focus {
+    border-color: var(--accent-color);
+    box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.theme-segmented {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 4px;
+    padding: 3px;
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-sm);
+}
+
+.theme-segmented button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 6px 8px;
+    font-size: 12.5px;
+    font-weight: 600;
+    border: none;
+    border-radius: 6px;
+    background: transparent;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.theme-segmented button:hover {
+    color: var(--text-color);
+    background: var(--surface-hover);
+}
+
+.theme-segmented button.is-active {
+    background: var(--accent-color);
+    color: #fff;
+}
+
+.config-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 18px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border-color);
+}
+
+.config-actions-right {
+    display: flex;
+    gap: 8px;
+}
+
+.config-actions button {
+    padding: 8px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    font-weight: 600;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+.btn-reset {
+    background-color: transparent;
+    color: var(--text-muted);
+    border-color: var(--border-color) !important;
+    padding: 8px 10px !important;
+}
+
+.btn-reset:hover {
+    background-color: var(--surface-hover);
+    color: var(--text-color);
+    border-color: var(--border-strong) !important;
+}
+
+.btn-save {
+    background-color: var(--accent-color);
+    color: #fff;
+}
+
+.btn-save:hover {
+    background-color: var(--accent-hover);
+}
+
+.btn-cancel {
+    background-color: var(--surface-subtle);
+    color: var(--text-color);
+    border-color: var(--border-color) !important;
+}
+
+.btn-cancel:hover {
+    background-color: var(--surface-hover);
+}
+
+.wind-light { color: #22c55e; }
+.wind-mod   { color: #eab308; }
+.wind-strong{ color: #f97316; }
+.wind-gale  { color: #ef4444; }
+.wind-hurricane { color: #a855f7; }

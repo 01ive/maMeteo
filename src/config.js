@@ -1,18 +1,19 @@
 import { weather } from './weather.js';
 import { drawSounding } from './sounding.js';
-import { renderGrid } from './table.js'
-import { updateActiveLevels } from './common.js'
+import { renderGrid } from './table.js';
+import { updateActiveLevels } from './common.js';
+import { showToast, syncThemeControls } from './ui.js';
 
 // Default configuration values
 const lapseRateColor = {
-    lapse1: '#2ecc71', // Vert
-    lapse2: '#f1c40f', // Jaune
-    lapse3: '#e67e22', // Orange
-    lapse4: '#e74c3c', // Rouge
-    lapse5: '#9b59b6'  // Violet
-}
+    lapse1: '#22c55e', // Vert
+    lapse2: '#eab308', // Jaune
+    lapse3: '#f97316', // Orange
+    lapse4: '#ef4444', // Rouge
+    lapse5: '#a855f7'  // Violet
+};
 
-let appConfig = {
+const DEFAULT_CONFIG = Object.freeze({
     altitudeMax: 7000,
     windLight: 15,
     windMod: 30,
@@ -25,11 +26,11 @@ let appConfig = {
     lapse5: 1.4,
     skewFactor: 0.08,
     parcelOffset: 0.0
-};
+});
 
-// Fonctions du menu de configuration
-// --------------------------------------------------------------------------------------------------------------------------------------------
-function openConfig() {
+let appConfig = { ...DEFAULT_CONFIG };
+
+function populateConfigInputs() {
     document.getElementById('cfg-altitude-max').value = appConfig.altitudeMax;
     document.getElementById('cfg-wind-light').value = appConfig.windLight;
     document.getElementById('cfg-wind-mod').value = appConfig.windMod;
@@ -42,10 +43,35 @@ function openConfig() {
     document.getElementById('cfg-lapse5').value = appConfig.lapse5;
     document.getElementById('cfg-skew').value = appConfig.skewFactor;
     document.getElementById('cfg-offset').value = appConfig.parcelOffset;
-    document.getElementById('config-modal').style.display = 'block';
 }
 
-function closeConfig() { document.getElementById('config-modal').style.display = 'none'; }
+// Fonctions du menu de configuration
+// --------------------------------------------------------------------------------------------------------------------------------------------
+function openConfig() {
+    populateConfigInputs();
+    syncThemeControls();
+    const backdrop = document.getElementById('config-backdrop');
+    if (backdrop) {
+        backdrop.classList.add('is-open');
+        backdrop.setAttribute('aria-hidden', 'false');
+    }
+}
+
+function closeConfig() {
+    const backdrop = document.getElementById('config-backdrop');
+    if (backdrop) {
+        backdrop.classList.remove('is-open');
+        backdrop.setAttribute('aria-hidden', 'true');
+    }
+}
+
+function applyConfigAndRedraw() {
+    if (weather.weatherData) {
+        updateActiveLevels();
+        renderGrid();
+        drawSounding(false);
+    }
+}
 
 function saveConfig() {
     appConfig.altitudeMax = parseFloat(document.getElementById('cfg-altitude-max').value);
@@ -60,20 +86,25 @@ function saveConfig() {
     appConfig.lapse5 = parseFloat(document.getElementById('cfg-lapse5').value);
     appConfig.skewFactor = parseFloat(document.getElementById('cfg-skew').value);
     appConfig.parcelOffset = parseFloat(document.getElementById('cfg-offset').value);
-    
+
     closeConfig();
-    
-    if (weather.weatherData) {
-        updateActiveLevels();
-        renderGrid();
-        drawSounding(false);
-    }
+    applyConfigAndRedraw();
+    showToast("Paramètres appliqués", "success", 2200);
+}
+
+function resetConfig() {
+    Object.assign(appConfig, DEFAULT_CONFIG);
+    populateConfigInputs();
+    applyConfigAndRedraw();
+    showToast("Paramètres réinitialisés par défaut", "info", 2400);
 }
 
 export {
     lapseRateColor,
+    DEFAULT_CONFIG,
     appConfig,
     openConfig,
     closeConfig,
-    saveConfig
+    saveConfig,
+    resetConfig
 };

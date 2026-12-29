@@ -1,4 +1,5 @@
 import { LEVELS } from './table.js'
+import { showToast } from './ui.js'
 
 // Variables globales pour stocker les données meteo
 const weather = {
@@ -34,7 +35,7 @@ async function fetchWeatherData(model, currentDate, currentLat, currentLon) {
         if (data.error) throw new Error(data.reason);
 
         if (!data.hourly || !data.hourly.temperature_1000hPa || data.hourly.temperature_1000hPa.every(value => value === null)) {
-            alert("Le modèle sélectionné ne retourne pas de données pour cette zone. Basculement sur GFS.");
+            showToast("Le modèle sélectionné ne couvre pas cette zone. Basculement sur GFS.", "warning");
             weather.model = 'gfs_seamless';
             await fetchWeatherData('gfs_seamless', currentDate, currentLat, currentLon);
             return;

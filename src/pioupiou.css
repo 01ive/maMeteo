@@ -1,26 +1,71 @@
 .pioupiou-marker { background: none; border: none; }
 
+.pioupiou-pill {
+    background: var(--surface-glass);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    border: 1px solid var(--border-color);
+    border-radius: 999px;
+    padding: 3px 8px;
+    font-size: 12px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    box-shadow: var(--shadow-sm);
+    white-space: nowrap;
+}
+
 #pioupiou-widget-container {
     display: none;
-    position: absolute; 
-    top: 50px; 
-    left: 50px; 
-    z-index: 1000; 
-    background: white; 
-    border-radius: 8px; 
-    box-shadow: 0 4px 15px rgba(0,0,0,0.3); 
-    overflow-y: auto;
-    max-height: 95vh;
+    position: absolute;
+    top: 56px;
+    left: 16px;
+    z-index: 1500;
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    max-height: 90vh;
     min-width: 380px;
+}
+
+.pioupiou-widget-bar {
+    padding: 6px 8px;
+    display: flex;
+    justify-content: flex-end;
+    background: var(--surface-subtle);
+    border-bottom: 1px solid var(--border-color);
+}
+
+.pioupiou-widget-close {
+    width: 28px;
+    height: 28px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border-color);
+    background: var(--surface-color);
+    color: var(--text-muted);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.16s ease, color 0.16s ease;
+}
+
+.pioupiou-widget-close:hover {
+    background: var(--surface-hover);
+    color: var(--text-color);
 }
 
 @media (max-width: 768px) {
     #pioupiou-widget-container {
-        display: none;
-        left: 50vw !important; 
+        left: 50vw !important;
         transform: translateX(-50%);
-        top: 5px !important; 
-        height: 95vh; 
-        width: 95vw !important; 
-        z-index: 1000; }
+        top: calc(10px + env(safe-area-inset-top, 0px)) !important;
+        max-height: calc(92dvh - env(safe-area-inset-top, 0px));
+        width: 94vw !important;
+        min-width: 0;
+        overflow-y: auto;
+    }
 }

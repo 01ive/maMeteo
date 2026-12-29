@@ -20,8 +20,10 @@ function openPioupiouWidget(stationId) {
     const widgetId = `PP${stationId}`;
     container.style.display = 'block';
     container.innerHTML = `
-        <div style="padding: 5px; text-align: right; background: #f8f8f8;">
-            <button type="button" onclick="closePioupiouWidget()" style="cursor:pointer;" aria-label="Fermer">✕</button>
+        <div class="pioupiou-widget-bar">
+            <button type="button" class="pioupiou-widget-close" onclick="closePioupiouWidget()" aria-label="Fermer">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+            </button>
         </div>
         <div class="owm-widget" data-id="${widgetId}" data-show-live="yes" data-show-2h="yes" data-show-24h="no"></div>
     `;
@@ -72,8 +74,8 @@ async function loadPioupiouStations(pioupiouLayer) {
 
                 const iconHtml = `
                     <div style="position: absolute; transform: translate(-50%, -50%);">
-                        <div class="${colorClass}" style="background: rgba(255,255,255,0.95); border: 1px solid #ccc; border-radius: 12px; padding: 3px 8px; font-size: 12px; font-weight: bold; display: flex; align-items: center; gap: 6px; box-shadow: 0px 2px 4px rgba(0,0,0,0.3); white-space: nowrap;">
-                            <span style="display: inline-block; transform: rotate(${heading}deg); font-size: 15px;">↓</span>
+                        <div class="pioupiou-pill ${colorClass}">
+                            <span style="display: inline-block; transform: rotate(${heading}deg); font-size: 14px; line-height: 1;">↓</span>
                             <span>${speed}</span>
                         </div>
                     </div>
@@ -91,11 +93,11 @@ async function loadPioupiouStations(pioupiouLayer) {
                 // Définition de la popup standard
                 // Construction du contenu de la popup avec le nom cliquable
                 const popupContent = `
-                    <div style="text-align: center; font-family: sans-serif; line-height: 1.4;">
-                        <strong style="font-size: 14px; color: #2980b9; cursor: pointer; text-decoration: underline;" onclick="openPioupiouWidget(${station.id})">${name}</strong><br>
+                    <div style="text-align: center; font-family: inherit; line-height: 1.45;">
+                        <strong style="font-size: 14px; color: var(--accent-color); cursor: pointer; text-decoration: underline;" onclick="openPioupiouWidget(${station.id})">${name}</strong><br>
                         <div style="font-size: 12px; margin-top: 5px;">
                             Vent : <span class="${colorClass}"><b>${speed} km/h</b></span> (${cardinal})<br>
-                            <div style="display: flex; justify-content: space-between; gap: 10px; font-size: 11px; color: #555; margin-top: 5px;">
+                            <div style="display: flex; justify-content: space-between; gap: 10px; font-size: 11px; color: var(--text-muted); margin-top: 5px;">
                                 <span>Min: ${min}</span>
                                 <span>Max: ${max}</span>
                             </div>

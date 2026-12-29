@@ -1,8 +1,11 @@
 const elevationUrl = 'https://api.open-meteo.com/v1/elevation';
 
-const resultDefaultHTML =  `<span>↔ <b>---</b></span>
-                            <span>🏔️ <b>---</b></span>
-                            <span>🪂 <b>---</b></span>`
+const RULER_ICON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2m-5-1 2-2m-5-1 2-2m7 11 2-2"/></svg>`;
+const RULER_ICON_SM = `<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21.3 15.3a2.4 2.4 0 0 1 0 3.4l-2.6 2.6a2.4 2.4 0 0 1-3.4 0L2.7 8.7a2.41 2.41 0 0 1 0-3.4l2.6-2.6a2.41 2.41 0 0 1 3.4 0Z"/><path d="m14.5 12.5 2-2m-5-1 2-2m-5-1 2-2m7 11 2-2"/></svg>`;
+
+const resultDefaultHTML = `<span>Dist. <b>---</b></span>
+                            <span>Déniv. <b>---</b></span>
+                            <span>Finesse <b>---</b></span>`;
 
 function createMeasureTool(map) {
     const state = {
@@ -20,12 +23,11 @@ function createMeasureTool(map) {
         button.type = 'button';
         button.title = 'Mesurer une distance';
         button.setAttribute('aria-label', 'Mesurer une distance');
-        button.innerText = '📏';
+        button.innerHTML = RULER_ICON;
 
         const panel = L.DomUtil.create('div', 'measure-panel', container);
-        panel.innerHTML =  `<strong>📏 Mesures</strong>
-                            <span class="measure-result">` + resultDefaultHTML + 
-                            `</span>`;
+        panel.innerHTML = `<strong>${RULER_ICON_SM} Mesures</strong>
+                            <span class="measure-result">${resultDefaultHTML}</span>`;
 
         L.DomEvent.disableClickPropagation(container);
         L.DomEvent.on(button, 'click', () => setActive(!state.active));
@@ -142,8 +144,12 @@ function createMeasureTool(map) {
             }
         }
 
+        const finesseText = (totalElevation !== null && Math.abs(totalElevation) >= 1)
+            ? `${Math.round(totalDistance / Math.abs(totalElevation))}`
+            : '---';
+
         state.result.innerHTML = latlngs.length > 1
-            ? `<span>↔ <b>${formatDistance(totalDistance)}</b></span><span>🏔️ <b>${formatElevation(totalElevation)}</b></span><span>🪂 <b>${Math.round(totalDistance/totalElevation)}</b></span>`
+            ? `<span>Dist. <b>${formatDistance(totalDistance)}</b></span><span>Déniv. <b>${formatElevation(totalElevation)}</b></span><span>Finesse <b>${finesseText}</b></span>`
             : resultDefaultHTML;
         state.panel.classList.toggle('visible', state.active || state.points.length > 0);
     }

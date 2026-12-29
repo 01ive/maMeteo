@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>ma Météo</title>
     <meta name="description" content="Prévisions météo, vents en altitude, émagramme et balises Pioupiou.">
-    <meta name="theme-color" content="#2980b9">
+    <meta name="theme-color" content="#2563eb">
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -14,10 +14,25 @@
     <link rel="icon" type="image/svg+xml" href="./icons/icon.svg">
     <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
     <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-    
+
+    <script>
+        (function () {
+            try {
+                var saved = localStorage.getItem('mameteo-theme');
+                var theme = (saved === 'dark' || saved === 'light')
+                    ? saved
+                    : (window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+                document.documentElement.setAttribute('data-theme', theme);
+            } catch (e) {}
+        })();
+    </script>
+
     <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
     <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <link rel="stylesheet" href="src/ui.css"/>
+    <script type="module" src="src/ui.js"></script>
 
     <script type="module" src="src/pioupiou.js"></script>
     <link rel="stylesheet" href="src/pioupiou.css"/>
@@ -40,12 +55,6 @@
     <link rel="stylesheet" href="src/pwa.css"/>
 
     <style>
-        :root {
-            --bg-color: #f4f4f9;
-            --text-color: #333;
-            --border-color: #ddd;
-        }
-        
         * { box-sizing: border-box; }
 
         body {
@@ -57,10 +66,11 @@
             display: flex;
             height: 100vh;
             overflow: hidden;
+            transition: background-color 0.2s ease, color 0.2s ease;
         }
 
         #left-panel {
-            flex: 1 1 auto; /* Prend tout l'espace libre restant */
+            flex: 1 1 auto;
             min-width: 0;
             min-height: 0;
             height: 100%;
@@ -68,295 +78,443 @@
             z-index: 1;
         }
 
-        /* Style de la poignée de redimensionnement PC */
+        /* Poignée de redimensionnement PC */
         #resizer {
-            flex: 0 0 10px; /* Élargi à 10px pour faciliter la prise en main */
-            background-color: #ccc;
-            cursor: ew-resize; /* Curseur flèches horizontales */
+            flex: 0 0 10px;
+            background-color: var(--resizer-bg);
+            cursor: ew-resize;
             z-index: 10;
-            transition: background-color 0.2s;
+            transition: background-color 0.2s ease;
             display: flex;
             align-items: center;
             justify-content: center;
+            user-select: none;
+            -webkit-user-select: none;
         }
-        /* Création des 3 petites barres verticales */
+
         #resizer::after {
             content: "";
-            width: 2px;
-            height: 20px;
-            background-color: #999;
-            box-shadow: -3px 0 0 #999, 3px 0 0 #999;
-            transition: all 0.2s;
+            width: 4px;
+            height: 36px;
+            border-radius: 999px;
+            background-color: var(--resizer-pill);
+            transition: background-color 0.2s ease, transform 0.2s ease;
         }
+
         #resizer:hover, #resizer:active {
-            background-color: #2980b9;
+            background-color: var(--accent-soft);
         }
+
         #resizer:hover::after, #resizer:active::after {
-            background-color: #fff;
-            box-shadow: -3px 0 0 #fff, 3px 0 0 #fff;
+            background-color: var(--accent-color);
+            transform: scaleY(1.12);
         }
 
         #map { width: 100%; height: 100%; }
 
-        #search-box {
-            position: absolute;
-            top: 10px;
-            left: 10px; 
-            z-index: 1000;
-            background: rgba(255, 255, 255, 0.85); 
-            /* backdrop-filter: blur(8px);  */
-            box-shadow: 0px 0px 4px rgba(0, 0, 0, 0.5);
-            border-radius: 4px;
-            display: flex;
-            align-items: center;
-            overflow: hidden;
-        }
-        #search-input {
-            border: none;
-            padding: 8px 12px;
-            outline: none;
-            width: 220px;
-            font-size: 13px;
-        }
-        #search-btn, #geoloc-btn {
-            background: #fff;
-            border: none;
-            padding: 8px 12px;
-            cursor: pointer;
-            border-left: 1px solid #eee;
-            font-size: 14px;
-            transition: background 0.2s;
-        }
-        #search-btn:hover, #geoloc-btn:hover { background: #f4f4f9; }
-
         #right-panel {
-            flex: 0 0 33.33%;
+            flex: 0 0 36%;
             height: 100%;
             overflow-y: auto;
             overflow-x: hidden;
-            padding: 20px;
+            padding: 16px 18px 20px;
             background-color: var(--bg-color);
-            box-shadow: 0 8px 24px rgba(149, 157, 165, 0.15);
-            position: relative; /* Indispensable pour ancrer le menu de configuration ici */
+            box-shadow: var(--shadow-md);
+            position: relative;
+        }
+
+        #right-panel.is-snapping {
+            transition: flex-basis 0.24s cubic-bezier(0.22, 1, 0.36, 1);
         }
 
         .top-bar {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            flex-wrap: wrap;
-            gap: 15px;
+            gap: 10px;
             width: 100%;
-            margin-bottom: 20px;
-            margin-top: 10px;
+            margin-bottom: 14px;
+        }
+
+        .top-bar-group {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        .location-header {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-width: 0;
+            flex: 1 1 auto;
+            gap: 4px;
         }
 
         .top-bar h2 {
-            display: flex;
-            align-items: baseline;
-            gap: 10px;
             margin: 0;
-            font-size: 1.4rem;
-            color: #2c3e50;
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--text-color);
+            text-align: center;
+            max-width: 100%;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
         }
 
         #sub-location-name {
             display: flex;
-            justify-content: space-between;
-            flex-direction: row;
+            align-items: center;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 6px;
         }
 
-        #coords-display {
-            font-size: 12px;
-            color: #666;
-            margin: 0;
-        }
-        
-        #location-altitude {
-            font-size: 12px;
-            color: #666;
-            margin: 0;
+        .meta-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 2px 8px;
+            border-radius: 999px;
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-size: 11.5px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
         }
 
-        #location-temperature {
-            font-size: 12px;
-            color: #666;
-            margin: 0;
+        .meta-chip[hidden] {
+            display: none;
+        }
+
+        .meta-chip svg {
+            color: var(--accent-color);
+            flex-shrink: 0;
         }
 
         #toggle-view-btn {
-            padding: 6px 12px;
-            font-size: 13px;
+            height: 34px;
+            padding: 0 11px;
+            font-size: 12.5px;
             cursor: pointer;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            background-color: #fff;
-            color: #2980b9;
-            font-weight: bold;
-            transition: all 0.2s;
-            box-shadow: 0 0px 2px rgba(0,0,0,0.5);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            background-color: var(--surface-color);
+            color: var(--accent-color);
+            font-weight: 700;
+            transition: background-color 0.18s ease, border-color 0.18s ease;
+            box-shadow: var(--shadow-sm);
         }
-        #toggle-view-btn:hover { background-color: #e8f4f8; border-color: #2980b9; }
 
-        .header { 
-            display: flex; 
-            justify-content: center; 
-            align-items: center; 
-            gap: 20px; 
-            flex-wrap: wrap; /* Permet de passer à la ligne sur les très petits écrans */
-            margin-bottom: 20px; 
-            position: relative; 
+        #toggle-view-btn:hover {
+            background-color: var(--surface-hover);
+            border-color: var(--accent-color);
+        }
+
+        .header {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+            padding: 10px 12px;
+            background: var(--surface-color);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-sm);
         }
 
         .model-group {
             display: flex;
             align-items: center;
-            gap: 8px;
+            gap: 6px;
         }
-        
+
         select {
-            padding: 8px;
-            font-size: 14px;
-            border-radius: 6px;
-            border: 1px solid #ccc;
+            appearance: none;
+            -webkit-appearance: none;
+            height: 34px;
+            padding: 7px 32px 7px 12px;
+            font-size: 13px;
+            line-height: 18px;
+            font-weight: 500;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background-color: var(--surface-subtle);
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            color: var(--text-color);
             cursor: pointer;
-            max-width: 300px;
+            max-width: 240px;
+            outline: none;
+            vertical-align: middle;
+            transition: border-color 0.16s ease, box-shadow 0.16s ease;
         }
-        
+
+        [data-theme="dark"] select {
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+        }
+
+        select:hover, select:focus {
+            border-color: var(--accent-color);
+        }
+
+        select:focus {
+            box-shadow: 0 0 0 3px var(--accent-soft);
+        }
+
         .date-controls {
-            display: flex;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .date-stepper {
+            display: inline-flex;
+            align-items: center;
+            background: var(--surface-subtle);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            overflow: hidden;
+            height: 34px;
+        }
+
+        .date-stepper button {
+            height: 100%;
+            width: 32px;
+            padding: 0;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            gap: 10px;
-            flex-wrap: wrap;
-        }
-        .date-controls button {
-            padding: 6px 12px;
-            font-size: 13px;
             cursor: pointer;
-            border: 1px solid #ccc;
-            border-radius: 6px;
-            background-color: #fff;
-            color: #2980b9;
-            font-weight: bold;
-            transition: all 0.2s;
+            border: none;
+            background: transparent;
+            color: var(--accent-color);
+            transition: background-color 0.16s ease;
         }
-        .date-controls button:hover { background-color: #e8f4f8; border-color: #2980b9; }
-        .date-controls h3 { margin: 0; font-size: 15px; text-align: center; color: #2c3e50; text-transform: capitalize; }
+
+        .date-stepper button:hover {
+            background-color: var(--surface-hover);
+        }
+
+        .date-stepper h3 {
+            margin: 0;
+            padding: 0 10px;
+            font-size: 13px;
+            font-weight: 600;
+            min-width: 96px;
+            text-align: center;
+            color: var(--text-color);
+            text-transform: capitalize;
+            border-left: 1px solid var(--border-color);
+            border-right: 1px solid var(--border-color);
+            line-height: 32px;
+        }
+
+        #btn-today {
+            height: 34px;
+            padding: 0 10px;
+            font-size: 12px;
+            font-weight: 600;
+            border-radius: var(--radius-sm);
+            border: 1px solid var(--border-color);
+            background: var(--surface-subtle);
+            color: var(--accent-color);
+            cursor: pointer;
+            transition: background-color 0.16s ease, border-color 0.16s ease, opacity 0.16s ease;
+        }
+
+        #btn-today:hover:not(:disabled) {
+            background: var(--surface-hover);
+            border-color: var(--accent-color);
+        }
+
+        #btn-today:disabled {
+            opacity: 0.45;
+            cursor: default;
+            color: var(--text-muted);
+        }
+
+        #loading {
+            display: none;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            width: 100%;
+            padding: 6px 10px;
+            margin-top: 2px;
+            border-radius: var(--radius-sm);
+            background: var(--surface-subtle);
+            color: var(--text-muted);
+            font-size: 12.5px;
+            font-weight: 500;
+        }
+
+        #loading.is-active {
+            display: flex;
+        }
 
         .grid-chart-layout {
             display: flex;
             flex-direction: column;
-            gap: 20px;
+            gap: 16px;
             width: 100%;
         }
 
-        #loading { position: absolute; top: -20px; left: 10px; font-style: italic; color: #666; height: 20px; font-size: 13px; }
-
         #footer {
             display: flex;
-            align-items: flex-start;
+            align-items: center;
             justify-content: center;
+            margin-top: 14px;
         }
+
+        #coords-display {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+            text-align: center;
+        }
+
         /* --- Styles spécifiques au Mode Simple sur Bureau : Hauteur synchronisée stricte --- */
         body.compact-view .grid-chart-layout {
             flex-direction: row;
             flex-wrap: nowrap;
-            align-items: stretch; /* Étire le conteneur du graphique à la hauteur du tableau */
-            width: 100%; 
+            align-items: stretch;
+            width: 100%;
         }
 
         body.compact-view .grid-container {
             flex: 0 0 auto;
-            width: max-content; 
+            width: max-content;
         }
 
         body.compact-view .chart-container {
             flex: 1;
-            min-width: 0;       
-            position: relative; /* Devient le point de repère pour le graphique absolu */
-            display: block;     /* On annule flexbox à l'intérieur pour éviter les conflits */
+            min-width: 0;
+            position: relative;
+            display: block;
         }
 
         body.compact-view #chart-title {
-            font-size: 15px; 
-            margin: 0 0 15px 0; 
-            height: 18px;       /* Hauteur fixe pour le titre */
+            font-size: 14px;
+            margin: 0 0 12px 0;
+            height: 18px;
         }
 
         body.compact-view .canvas-wrapper {
             position: absolute;
-            top: 33px;          /* S'accroche sous le titre (hauteur 18px + marge 15px) */
-            bottom: 0;          /* S'accroche en bas du conteneur */
-            left: 0;
-            right: 0;
-            height: auto !important; /* Force l'annulation de la hauteur par défaut */
+            top: 32px;
+            bottom: 8px;
+            left: 6px;
+            right: 6px;
+            height: auto !important;
             width: auto !important;
         }
 
         @media (max-width: 768px) {
-            body { flex-direction: column; height: 100dvh;}
-            #left-panel { flex: 1 1 auto; width: 100%; height: auto; min-height: 0; }
-            
-            /* Le resizer devient horizontal et prend la couleur bleue de l'ancienne bordure */
-            #resizer { 
-                flex: 0 0 10px; 
-                width: 100%; 
-                cursor: ns-resize; /* Curseur flèches verticales */
-                background-color: #2980b9; 
+            body {
+                flex-direction: column;
+                height: 100dvh;
             }
-            /* Transformation en 3 petites barres horizontales */
+
+            #left-panel {
+                flex: 1 1 auto;
+                width: 100%;
+                height: auto;
+                min-height: 0;
+            }
+
+            /* Poignée mobile façon bottom-sheet */
+            #resizer {
+                flex: 0 0 24px;
+                width: 100%;
+                cursor: ns-resize;
+                background-color: var(--surface-color);
+                border-top: 1px solid var(--border-color);
+                border-top-left-radius: 16px;
+                border-top-right-radius: 16px;
+                margin-top: -12px;
+                box-shadow: 0 -4px 14px rgba(15, 23, 42, 0.12);
+                touch-action: none;
+            }
+
             #resizer::after {
-                width: 25px;
-                height: 2px;
-                background-color: #fff;
-                box-shadow: 0 -3px 0 #fff, 0 3px 0 #fff;
+                width: 42px;
+                height: 4px;
+                border-radius: 999px;
+                background-color: var(--resizer-pill);
             }
 
-            #search-box { top: calc(10px + env(safe-area-inset-top, 0px)); left: 10px; right: 10px; width: calc(100% - 20px); }
-            #search-input { width: 100%; }
-            #right-panel { flex: 0 0 55vh; width: 100%; min-height: 0; overflow-y: auto; border-left: none; border-top: none; padding: 10px 10px calc(20px + env(safe-area-inset-bottom, 20px)) 10px; }
-            .top-bar h2 { font-size: 1.2rem; }
-            select, .date-controls button, #toggle-view-btn { padding: 10px; }
+            #resizer:hover::after, #resizer:active::after {
+                transform: scaleX(1.15);
+            }
+
+            #right-panel {
+                flex: 0 0 52dvh;
+                width: 100%;
+                min-height: 0;
+                overflow-y: auto;
+                box-shadow: none;
+                padding: 6px 10px calc(20px + env(safe-area-inset-bottom, 20px)) 10px;
+            }
+
+            .top-bar {
+                margin-bottom: 10px;
+            }
+
+            .top-bar h2 {
+                font-size: 1.1rem;
+            }
+
+            .header {
+                padding: 8px 10px;
+                gap: 8px;
+                margin-bottom: 12px;
+            }
+
             /* --- Mode simple sur Mobile : Hauteur synchronisée stricte --- */
-            body.compact-view .grid-chart-layout { 
-                flex-direction: row; 
-                flex-wrap: nowrap; 
-                align-items: stretch; /* Étire le conteneur du graphique à la hauteur du tableau */
-            }
-            body.compact-view .grid-container { 
-                width: max-content; 
-                flex: 0 0 auto; 
-                overflow-y: hidden; /* Empêche iOS/Android de bloquer le scroll vertical tactile */
+            body.compact-view .grid-chart-layout {
+                flex-direction: row;
+                flex-wrap: nowrap;
+                align-items: stretch;
+                gap: 10px;
             }
 
-            body.compact-view .chart-container { 
-                flex: 1; 
-                min-width: 0; 
-                padding: 10px 5px; 
-                position: relative; /* Devient le point de repère pour le graphique absolu */
-                display: block;     /* On annule flexbox à l'intérieur pour éviter les conflits */
+            body.compact-view .grid-container {
+                width: max-content;
+                flex: 0 0 auto;
+                overflow-y: hidden;
             }
-            
-            body.compact-view #chart-title { 
-                font-size: 13px; 
-                margin: 0 0 10px 0; 
-                height: 15px;       /* Hauteur fixe pour le titre */
+
+            body.compact-view .chart-container {
+                flex: 1;
+                min-width: 0;
+                padding: 10px 6px;
+                position: relative;
+                display: block;
             }
+
+            body.compact-view #chart-title {
+                font-size: 13px;
+                margin: 0 0 6px 0;
+                height: 16px;
+            }
+
             body.compact-view .canvas-wrapper {
                 position: absolute;
-                top: 35px;          /* S'accroche juste en dessous du titre */
-                bottom: 10px;       /* S'accroche en bas du conteneur étiré */
-                left: 5px;
-                right: 5px;
-                height: auto !important; /* Force l'annulation des 450px par défaut */
+                top: 32px;
+                bottom: 8px;
+                left: 4px;
+                right: 4px;
+                height: auto !important;
                 width: auto !important;
-            }
-            /* Réduction du titre du graphique pour aérer l'affichage mobile */
-            body.compact-view #chart-title { 
-                font-size: 13px; 
-                margin-bottom: 5px; 
-                flex: 0 0 auto;
             }
         }
     </style>
@@ -365,70 +523,116 @@
 
     <!-- MAP on left side -->
     <div id="left-panel">
-        <div id="search-box">
-            <input type="text" id="search-input" placeholder="Rechercher un lieu (ville, sommet...)" />
-            <button id="search-btn" title="Rechercher">🔍</button>
-            <button id="geoloc-btn" title="Me géolocaliser">📍</button>
+        <div id="search-wrapper">
+            <div id="search-box">
+                <input type="text" id="search-input" placeholder="Rechercher un lieu (ville, sommet...)" autocomplete="off" aria-autocomplete="list" aria-controls="search-suggestions" />
+                <button id="search-clear-btn" class="search-action-btn" type="button" title="Effacer" aria-label="Effacer la recherche" hidden>
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                </button>
+                <button id="search-btn" class="search-action-btn" type="button" title="Rechercher" aria-label="Rechercher">
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                </button>
+                <button id="geoloc-btn" class="search-action-btn" type="button" title="Me géolocaliser" aria-label="Me géolocaliser">
+                    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/></svg>
+                </button>
+            </div>
+            <ul id="search-suggestions" role="listbox" hidden></ul>
         </div>
         <div id="map"></div>
     </div>
 
     <div id="pioupiou-widget-container"></div>
 
-    <div id="resizer" title="Redimensionner le volet"></div>
+    <div id="resizer" role="separator" aria-label="Redimensionner le panneau" title="Glisser pour redimensionner (ou toucher sur mobile)"></div>
 
     <!-- TABLE and CHART on right side -->
     <div id="right-panel">
         <div class="top-bar">
-            <span style="display: flex; align-items: center; gap: 5px;">
-                <button id="config-btn" title="Configuration">⚙️</button>
-                <button id="toggle-view-btn">3h</button>
-            </span>
-            <h2>
-                <span style="display: flex; flex-direction: column; align-items: center; justify-content: flex-start; line-height: 0.8;">
-                    <span id="location-name">Puy Mary</span>
-                    <span id="sub-location-name">
+            <div class="top-bar-group">
+                <button id="config-btn" class="icon-btn" type="button" title="Configuration" aria-label="Configuration">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+                <button id="toggle-view-btn" type="button" title="Basculer entre vue 24h et 3h">3h</button>
+            </div>
+
+            <div class="location-header">
+                <h2 id="location-name">Puy Mary</h2>
+                <div id="sub-location-name">
+                    <span id="location-altitude-chip" class="meta-chip" hidden>
+                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 3 4 8 5-5 5 15H2L8 3z"/></svg>
                         <span id="location-altitude"></span>
+                    </span>
+                    <span id="location-temperature-chip" class="meta-chip" hidden>
+                        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/></svg>
                         <span id="location-temperature"></span>
                     </span>
-                </span>
-            </h2>
-            <div id="help" style="display: flex; align-items: center; gap: 6px; font-size: 20px;">
-                <button id="install-pwa-btn" type="button" title="Installer l'application" aria-label="Installer l'application" hidden>📲</button>
-                <a href="https://github.com/01ive/maMeteo" title="Info" style="text-decoration: none;">ℹ️</a>
+                </div>
+            </div>
+
+            <div class="top-bar-group" id="help">
+                <button id="install-pwa-btn" class="icon-btn" type="button" title="Installer l'application" aria-label="Installer l'application" hidden>
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                </button>
+                <a class="icon-btn" href="https://github.com/01ive/maMeteo" target="_blank" rel="noopener noreferrer" title="À propos / GitHub" aria-label="À propos de ma Météo">
+                    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4m0-4h.01"/></svg>
+                </a>
             </div>
         </div>
 
-        <div id="config-modal">
-            <h3>Configuration</h3>
-            <div class="config-section">
-                <strong>Vents Table (km/h)</strong>
-                <div class="config-row"><label>Altitude max</label><input type="number" id="cfg-altitude-max" step="500"></div>
-                <div class="config-row"><label>Faible (<span class="wind-light">Vert</span>)</label><input type="number" id="cfg-wind-light" step="1"></div>
-                <div class="config-row"><label>Modéré (<span class="wind-mod">Jaune</span>)</label><input type="number" id="cfg-wind-mod" step="1"></div>
-                <div class="config-row"><label>Fort (<span class="wind-strong">Orange</span>)</label><input type="number" id="cfg-wind-strong" step="1"></div>
-                <div class="config-row"><label>Très fort (<span class="wind-gale">Rouge</span>)</label><input type="number" id="cfg-wind-gale" step="1"></div>
-            </div>
-            <div class="config-section">
-                <strong>Émagramme (°C / 100m)</strong>
-                <div class="config-row"><label>Seuil Vert (≥)</label><input type="number" id="cfg-lapse1" step="0.1"></div>
-                <div class="config-row"><label>Seuil Jaune (≥)</label><input type="number" id="cfg-lapse2" step="0.1"></div>
-                <div class="config-row"><label>Seuil Orange (≥)</label><input type="number" id="cfg-lapse3" step="0.1"></div>
-                <div class="config-row"><label>Seuil Rouge (≥)</label><input type="number" id="cfg-lapse4" step="0.1"></div>
-                <div class="config-row"><label>Seuil Violet (≥)</label><input type="number" id="cfg-lapse5" step="0.1"></div>
-                <div class="config-row"><label>SKEW_FACTOR</label><input type="number" id="cfg-skew" step="0.01"></div>
-                <div class="config-row"><label>Surchauffe particule (°C)</label><input type="number" id="cfg-offset" step="0.1"></div>
-            </div>
-            <div class="config-actions">
-                <button class="btn-cancel" id="cfg-cancel">Annuler</button>
-                <button class="btn-save" id="cfg-save">Appliquer</button>
+        <div id="config-backdrop" aria-hidden="true">
+            <div id="config-modal" role="dialog" aria-modal="true" aria-labelledby="config-modal-title">
+                <div class="config-header">
+                    <h3 id="config-modal-title">Configuration</h3>
+                    <button type="button" class="config-close-btn" id="cfg-close" aria-label="Fermer">
+                        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+                    </button>
+                </div>
+                <div class="config-section">
+                    <strong>Apparence</strong>
+                    <div class="theme-segmented" role="group" aria-label="Choix du thème">
+                        <button type="button" data-theme-choice="auto">Auto</button>
+                        <button type="button" data-theme-choice="light">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>
+                            Jour
+                        </button>
+                        <button type="button" data-theme-choice="dark">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+                            Nuit
+                        </button>
+                    </div>
+                </div>
+                <div class="config-section">
+                    <strong>Vents Table (km/h)</strong>
+                    <div class="config-row"><label for="cfg-altitude-max">Altitude max (m)</label><input type="number" id="cfg-altitude-max" step="500"></div>
+                    <div class="config-row"><label for="cfg-wind-light">Faible (<span class="wind-light">Vert</span>)</label><input type="number" id="cfg-wind-light" step="1"></div>
+                    <div class="config-row"><label for="cfg-wind-mod">Modéré (<span class="wind-mod">Jaune</span>)</label><input type="number" id="cfg-wind-mod" step="1"></div>
+                    <div class="config-row"><label for="cfg-wind-strong">Fort (<span class="wind-strong">Orange</span>)</label><input type="number" id="cfg-wind-strong" step="1"></div>
+                    <div class="config-row"><label for="cfg-wind-gale">Très fort (<span class="wind-gale">Rouge</span>)</label><input type="number" id="cfg-wind-gale" step="1"></div>
+                </div>
+                <div class="config-section">
+                    <strong>Émagramme (°C / 100m)</strong>
+                    <div class="config-row"><label for="cfg-lapse1">Seuil Vert (≥)</label><input type="number" id="cfg-lapse1" step="0.1"></div>
+                    <div class="config-row"><label for="cfg-lapse2">Seuil Jaune (≥)</label><input type="number" id="cfg-lapse2" step="0.1"></div>
+                    <div class="config-row"><label for="cfg-lapse3">Seuil Orange (≥)</label><input type="number" id="cfg-lapse3" step="0.1"></div>
+                    <div class="config-row"><label for="cfg-lapse4">Seuil Rouge (≥)</label><input type="number" id="cfg-lapse4" step="0.1"></div>
+                    <div class="config-row"><label for="cfg-lapse5">Seuil Violet (≥)</label><input type="number" id="cfg-lapse5" step="0.1"></div>
+                    <div class="config-row"><label for="cfg-skew">SKEW_FACTOR</label><input type="number" id="cfg-skew" step="0.01"></div>
+                    <div class="config-row"><label for="cfg-offset">Surchauffe particule (°C)</label><input type="number" id="cfg-offset" step="0.1"></div>
+                </div>
+                <div class="config-actions">
+                    <button type="button" class="btn-reset" id="cfg-reset">Réinitialiser</button>
+                    <div class="config-actions-right">
+                        <button type="button" class="btn-cancel" id="cfg-cancel">Annuler</button>
+                        <button type="button" class="btn-save" id="cfg-save">Appliquer</button>
+                    </div>
+                </div>
             </div>
         </div>
 
         <div class="header">
             <div class="model-group">
-                <select id="model-select" style="box-shadow: 0 0px 2px rgba(0,0,0,0.5);">
-                    <option value="best_match">Meilleur model</option>
+                <select id="model-select" aria-label="Modèle météorologique">
+                    <option value="best_match">Meilleur modèle</option>
                     <option value="arome_france">AROME (Météo-France)</option>
                     <option value="meteofrance_arpege_europe">ARPEGE (Météo-France)</option>
                     <option value="icon_d2">ICON-D2 (DWD)</option>
@@ -438,11 +642,22 @@
             </div>
 
             <div class="date-controls">
-                <button id="btn-prev" style="box-shadow: 0 0px 2px rgba(0,0,0,0.5);">◀</button>
-                <h3 id="current-date-display">Date</h3>
-                <button id="btn-next" style="box-shadow: 0 0px 2px rgba(0,0,0,0.5);">▶</button>
+                <div class="date-stepper">
+                    <button id="btn-prev" type="button" title="Jour précédent" aria-label="Jour précédent">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+                    </button>
+                    <h3 id="current-date-display">Date</h3>
+                    <button id="btn-next" type="button" title="Jour suivant" aria-label="Jour suivant">
+                        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+                    </button>
+                </div>
+                <button id="btn-today" type="button" title="Revenir à aujourd'hui">Aujourd'hui</button>
             </div>
-            <div id="loading">Chargement des données...</div>
+
+            <div id="loading" role="status" aria-live="polite">
+                <span class="ui-spinner" aria-hidden="true"></span>
+                <span>Chargement des prévisions…</span>
+            </div>
         </div>
 
         <div class="grid-chart-layout">
@@ -456,69 +671,119 @@
                 </div>
             </div>
         </div>
+
         <div id="footer">
-            <span id="coords-display"><br>45.109°N<br>2.676°E</span>
+            <span id="coords-display">45.109°N · 2.676°E</span>
         </div>
     </div>
 
     <script type="module">
-        import { appConfig, openConfig, closeConfig, saveConfig } from './src/config.js';
-        import { loadPioupiouStations } from './src/pioupiou.js'
-        import { LEVELS, selectedHourIndex, setSelectedHourIndex, renderGrid, setCallBackOnClick } from './src/table.js'
-        import { drawSounding } from './src/sounding.js'
-        import { common, updateActiveLevels } from './src/common.js'
-        import { weather, fetchWeatherData } from './src/weather.js'
+        import { openConfig, closeConfig, saveConfig, resetConfig } from './src/config.js';
+        import { loadPioupiouStations } from './src/pioupiou.js';
+        import { selectedHourIndex, renderGrid, setCallBackOnClick } from './src/table.js';
+        import { drawSounding } from './src/sounding.js';
+        import { common, updateActiveLevels } from './src/common.js';
+        import { weather, fetchWeatherData } from './src/weather.js';
+        import { showToast, initTheme, onThemeChange } from './src/ui.js';
 
         // Default coordinates for Puy Mary at startup
-        let currentLat = 45.109; 
+        let currentLat = 45.109;
         let currentLon = 2.676;
 
         let currentDate = new Date();
         let isResizing = false;
+        let dragStartY = 0;
+        let dragMoved = false;
+
+        const MOBILE_SNAP_RATIOS = [0.22, 0.52, 0.82];
+        let currentSnapIndex = 1;
+
+        const SEARCH_ICON = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>`;
+        const GEOLOC_ICON = `<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="2" x2="5" y1="12" y2="12"/><line x1="19" x2="22" y1="12" y2="12"/><line x1="12" x2="12" y1="2" y2="5"/><line x1="12" x2="12" y1="19" y2="22"/><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.5"/></svg>`;
+        const SPINNER_HTML = `<span class="ui-spinner" aria-hidden="true"></span>`;
 
         // DOM Elements
         const configBtn = document.getElementById('config-btn');
+        const configBackdrop = document.getElementById('config-backdrop');
+        const btnCfgClose = document.getElementById('cfg-close');
         const btnSave = document.getElementById('cfg-save');
         const btnCancel = document.getElementById('cfg-cancel');
+        const btnReset = document.getElementById('cfg-reset');
 
+        const searchWrapper = document.getElementById('search-wrapper');
         const searchInput = document.getElementById('search-input');
+        const searchClearBtn = document.getElementById('search-clear-btn');
         const searchBtn = document.getElementById('search-btn');
-
+        const searchSuggestions = document.getElementById('search-suggestions');
         const geolocBtn = document.getElementById('geoloc-btn');
 
         const modelSelect = document.getElementById('model-select');
         const loadingDiv = document.getElementById('loading');
         const chartSection = document.getElementById('chart-section');
-        
+
         const dateDisplay = document.getElementById('current-date-display');
         const btnPrev = document.getElementById('btn-prev');
         const btnNext = document.getElementById('btn-next');
+        const btnToday = document.getElementById('btn-today');
         const toggleViewBtn = document.getElementById('toggle-view-btn');
 
         const resizer = document.getElementById('resizer');
         const rightPanel = document.getElementById('right-panel');
-        
+
+        const altChip = document.getElementById('location-altitude-chip');
+        const altSpan = document.getElementById('location-altitude');
+        const tempChip = document.getElementById('location-temperature-chip');
+        const tempSpan = document.getElementById('location-temperature');
+
         // --------------------------------------------------------------------------------------------------------------------------------------------
         // ---------------------------------------------------------------- FUNCTIONS -----------------------------------------------------------------
         // --------------------------------------------------------------------------------------------------------------------------------------------
 
+        function formatCoords(lat, lon) {
+            const ns = lat >= 0 ? 'N' : 'S';
+            const ew = lon >= 0 ? 'E' : 'O';
+            return `${Math.abs(lat).toFixed(3)}°${ns} · ${Math.abs(lon).toFixed(3)}°${ew}`;
+        }
+
+        function isSameDay(a, b) {
+            return a.getFullYear() === b.getFullYear() &&
+                a.getMonth() === b.getMonth() &&
+                a.getDate() === b.getDate();
+        }
+
+        function updateHeaderMeta() {
+            if (!weather.weatherData) return;
+            altSpan.textContent = `${Math.round(weather.elevation)} m`;
+            altChip.hidden = false;
+
+            const temp = weather.weatherData.temperature_2m?.[selectedHourIndex];
+            if (temp !== null && temp !== undefined) {
+                tempSpan.textContent = `${Math.round(temp)}°C`;
+                tempChip.hidden = false;
+            }
+        }
+
         // Fonctions de localisation et de recherche
         // --------------------------------------------------------------------------------------------------------------------------------------------
-        async function setLocationByCoordinates(lat, lon) {
+        async function setLocationByCoordinates(lat, lon, knownName = null) {
             currentLat = lat;
             currentLon = lon;
             marker.setLatLng([currentLat, currentLon]);
-            
-            document.getElementById('coords-display').innerText = `${currentLat.toFixed(3)}°N\n${currentLon.toFixed(3)}°E`;
-            document.getElementById('location-name').innerText = "Recherche...";
-            
-            try {
-                const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${currentLat}&lon=${currentLon}&zoom=10`);
-                const data = await response.json();
-                const placeName = data.address.city || data.address.town || data.address.village || data.address.municipality || data.name || "Position sélectionnée";
-                document.getElementById('location-name').innerText = placeName;
-            } catch (error) {
-                document.getElementById('location-name').innerText = "Position sélectionnée";
+
+            document.getElementById('coords-display').textContent = formatCoords(currentLat, currentLon);
+
+            if (knownName) {
+                document.getElementById('location-name').textContent = knownName;
+            } else {
+                document.getElementById('location-name').textContent = "Recherche…";
+                try {
+                    const response = await fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${currentLat}&lon=${currentLon}&zoom=10`);
+                    const data = await response.json();
+                    const placeName = data.address?.city || data.address?.town || data.address?.village || data.address?.municipality || data.name || "Position sélectionnée";
+                    document.getElementById('location-name').textContent = placeName;
+                } catch (_) {
+                    document.getElementById('location-name').textContent = "Position sélectionnée";
+                }
             }
             updateWeatherData();
         }
@@ -528,7 +793,7 @@
         function getGpsLocation({ silent = false } = {}) {
             if (!navigator.geolocation) {
                 if (!silent) {
-                    alert("La géolocalisation n'est pas supportée par votre navigateur.");
+                    showToast("La géolocalisation n'est pas supportée par votre navigateur.", "error");
                 }
                 return;
             }
@@ -537,7 +802,7 @@
             isGeolocating = true;
 
             if (!silent) {
-                geolocBtn.innerText = "⏳";
+                geolocBtn.innerHTML = SPINNER_HTML;
                 geolocBtn.disabled = true;
             }
 
@@ -548,18 +813,18 @@
                     setLocationByCoordinates(currentLat, currentLon);
                     map.setView([currentLat, currentLon], 11);
                     isGeolocating = false;
-                    geolocBtn.innerText = "📍";
+                    geolocBtn.innerHTML = GEOLOC_ICON;
                     geolocBtn.disabled = false;
                 },
                 (error) => {
                     isGeolocating = false;
-                    geolocBtn.innerText = "📍";
+                    geolocBtn.innerHTML = GEOLOC_ICON;
                     geolocBtn.disabled = false;
                     if (silent) {
                         console.warn("Géolocalisation au démarrage indisponible :", error.message);
                     } else {
                         console.error("Erreur Géoloc :", error);
-                        alert("Impossible de récupérer votre position. Vérifiez les permissions de votre navigateur.");
+                        showToast("Impossible de récupérer votre position. Vérifiez les permissions GPS.", "warning");
                     }
                 },
                 { timeout: 8000, maximumAge: 60000 }
@@ -568,97 +833,226 @@
 
         async function setGpsPositionByMapClick(e) {
             if (window.distanceMeasure && window.distanceMeasure.isActive()) return;
-            currentLat = e.latlng.lat;
-            currentLon = e.latlng.lng;
-            setLocationByCoordinates(currentLat, currentLon);
+            hideSuggestions();
+            setLocationByCoordinates(e.latlng.lat, e.latlng.lng);
         }
 
-        async function performSearch() {
-            const query = searchInput.value.trim();
-            if (!query) return;
-            const originalText = searchBtn.innerText;
-            searchBtn.innerText = "⏳";
-            
-            try {
-                const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1`);
-                const data = await response.json();
-                
-                if (data && data.length > 0) {
-                    const result = data[0];
-                    currentLat = parseFloat(result.lat);
-                    currentLon = parseFloat(result.lon);
-                    
-                    map.setView([currentLat, currentLon], 11);
-                    marker.setLatLng([currentLat, currentLon]);
-                    
-                    document.getElementById('coords-display').innerText = `${currentLat.toFixed(3)}°N\n${currentLon.toFixed(3)}°E`;
-                    document.getElementById('location-name').innerText = result.name || result.display_name.split(',')[0];
-                    
-                    updateWeatherData();
-                } else {
-                    alert("Lieu introuvable. Veuillez essayer une autre formulation.");
+        // Autocomplétion Nominatim
+        // --------------------------------------------------------------------------------------------------------------------------------------------
+        let suggestionItems = [];
+        let activeSuggestionIndex = -1;
+        let suggestDebounceTimer = null;
+        let suggestAbortController = null;
+
+        function hideSuggestions() {
+            searchSuggestions.hidden = true;
+            searchSuggestions.innerHTML = '';
+            suggestionItems = [];
+            activeSuggestionIndex = -1;
+        }
+
+        function selectSuggestion(item) {
+            const lat = parseFloat(item.lat);
+            const lon = parseFloat(item.lon);
+            const title = item.name || item.display_name.split(',')[0];
+            searchInput.value = title;
+            searchClearBtn.hidden = false;
+            hideSuggestions();
+            map.setView([lat, lon], 11);
+            setLocationByCoordinates(lat, lon, title);
+        }
+
+        function renderSuggestions(results) {
+            suggestionItems = results;
+            activeSuggestionIndex = -1;
+            searchSuggestions.innerHTML = '';
+
+            if (!results.length) {
+                searchSuggestions.hidden = true;
+                return;
+            }
+
+            results.forEach((item, index) => {
+                const li = document.createElement('li');
+                li.className = 'search-suggestion-item';
+                li.setAttribute('role', 'option');
+                li.dataset.index = index;
+
+                const parts = item.display_name.split(',').map((s) => s.trim());
+                const title = item.name || parts[0];
+                const subtitle = parts.slice(1, 4).join(', ');
+
+                const titleEl = document.createElement('span');
+                titleEl.className = 'search-suggestion-title';
+                titleEl.textContent = title;
+
+                li.appendChild(titleEl);
+                if (subtitle) {
+                    const subEl = document.createElement('span');
+                    subEl.className = 'search-suggestion-sub';
+                    subEl.textContent = subtitle;
+                    li.appendChild(subEl);
                 }
+
+                li.addEventListener('mousedown', (event) => {
+                    event.preventDefault();
+                    selectSuggestion(item);
+                });
+
+                searchSuggestions.appendChild(li);
+            });
+
+            searchSuggestions.hidden = false;
+        }
+
+        function updateActiveSuggestion() {
+            const nodes = searchSuggestions.querySelectorAll('.search-suggestion-item');
+            nodes.forEach((node, idx) => {
+                node.classList.toggle('is-active', idx === activeSuggestionIndex);
+                if (idx === activeSuggestionIndex) {
+                    node.scrollIntoView({ block: 'nearest' });
+                }
+            });
+        }
+
+        async function fetchSearchSuggestions(query) {
+            if (suggestAbortController) {
+                suggestAbortController.abort();
+            }
+            suggestAbortController = new AbortController();
+
+            try {
+                const response = await fetch(
+                    `https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=5&accept-language=fr`,
+                    { signal: suggestAbortController.signal }
+                );
+                if (!response.ok) return;
+                const data = await response.json();
+                renderSuggestions(Array.isArray(data) ? data : []);
             } catch (error) {
-                console.error("Erreur de recherche :", error);
-                alert("Erreur de connexion lors de la recherche.");
-            } finally {
-                searchBtn.innerText = originalText;
+                if (error.name !== 'AbortError') {
+                    console.error("Erreur autocomplétion :", error);
+                }
             }
         }
 
-        // Fonctions de calculs météorologiques
+        async function performSearch() {
+            if (activeSuggestionIndex >= 0 && suggestionItems[activeSuggestionIndex]) {
+                selectSuggestion(suggestionItems[activeSuggestionIndex]);
+                return;
+            }
+
+            const query = searchInput.value.trim();
+            if (!query) return;
+
+            hideSuggestions();
+            searchBtn.innerHTML = SPINNER_HTML;
+            searchBtn.disabled = true;
+
+            try {
+                const response = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&limit=1&accept-language=fr`);
+                const data = await response.json();
+
+                if (data && data.length > 0) {
+                    selectSuggestion(data[0]);
+                } else {
+                    showToast("Lieu introuvable. Essayez une autre formulation.", "warning");
+                }
+            } catch (error) {
+                console.error("Erreur de recherche :", error);
+                showToast("Erreur de connexion lors de la recherche.", "error");
+            } finally {
+                searchBtn.innerHTML = SEARCH_ICON;
+                searchBtn.disabled = false;
+            }
+        }
+
+        // Date display
         // --------------------------------------------------------------------------------------------------------------------------------------------
         function updateDateDisplay() {
             const options = { weekday: 'short', day: 'numeric', month: 'short' };
-            dateDisplay.innerText = currentDate.toLocaleDateString('fr-FR', options);
-        }       
+            dateDisplay.textContent = currentDate.toLocaleDateString('fr-FR', options);
+            btnToday.disabled = isSameDay(currentDate, new Date());
+        }
 
-        // Fonctions de redimensionnement du panneau droit
+        // Redimensionnement PC & Bottom-sheet à crans sur Mobile
         // --------------------------------------------------------------------------------------------------------------------------------------------
+        function snapMobilePanel(index) {
+            currentSnapIndex = index;
+            const targetHeight = Math.round(window.innerHeight * MOBILE_SNAP_RATIOS[index]);
+            rightPanel.classList.add('is-snapping');
+            rightPanel.style.flex = `0 0 ${targetHeight}px`;
+            setTimeout(() => {
+                rightPanel.classList.remove('is-snapping');
+                map.invalidateSize();
+            }, 260);
+        }
+
         function startResize(e) {
             isResizing = true;
+            dragMoved = false;
+            rightPanel.classList.remove('is-snapping');
+            dragStartY = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY;
             document.body.style.cursor = window.innerWidth > 768 ? 'ew-resize' : 'ns-resize';
-            // On désactive l'interaction avec la carte pour éviter que Leaflet ne capture le mouvement
             document.getElementById('map').style.pointerEvents = 'none';
-            if (e.type === 'mousedown') e.preventDefault(); 
+            if (e.type === 'mousedown') e.preventDefault();
         }
 
         function stopResize() {
-            if (isResizing) {
-                isResizing = false;
-                document.body.style.cursor = '';
-                document.getElementById('map').style.pointerEvents = 'auto';
-                map.invalidateSize(); // Demande à Leaflet de recalculer l'affichage de la carte
+            if (!isResizing) return;
+            isResizing = false;
+            document.body.style.cursor = '';
+            document.getElementById('map').style.pointerEvents = 'auto';
+
+            if (window.innerWidth <= 768) {
+                if (!dragMoved) {
+                    // Simple tap sur la poignée mobile : bascule entre les crans (52% -> 82% -> 22%)
+                    const nextIndex = (currentSnapIndex + 1) % MOBILE_SNAP_RATIOS.length;
+                    snapMobilePanel(nextIndex);
+                } else {
+                    // Aimantation au cran le plus proche
+                    const ratio = rightPanel.getBoundingClientRect().height / window.innerHeight;
+                    let closestIdx = 0;
+                    let minDist = Infinity;
+                    MOBILE_SNAP_RATIOS.forEach((snap, idx) => {
+                        const dist = Math.abs(ratio - snap);
+                        if (dist < minDist) {
+                            minDist = dist;
+                            closestIdx = idx;
+                        }
+                    });
+                    snapMobilePanel(closestIdx);
+                }
+            } else {
+                map.invalidateSize();
             }
         }
 
         function resize(e) {
             if (!isResizing) return;
-            
-            // Compatibilité souris et tactile (téléphone)
+
             const clientX = e.type.includes('mouse') ? e.clientX : e.touches[0].clientX;
             const clientY = e.type.includes('mouse') ? e.clientY : e.touches[0].clientY;
 
             if (window.innerWidth > 768) {
-                // --- Mode PC : redimensionnement de la largeur ---
                 const newWidth = window.innerWidth - clientX;
-                // Blocage des dimensions extrêmes (mini 300px, max 80% de l'écran)
                 if (newWidth > 300 && newWidth < window.innerWidth * 0.8) {
                     rightPanel.style.flex = `0 0 ${newWidth}px`;
                 }
             } else {
-                // --- Mode Mobile : redimensionnement de la hauteur ---
+                if (Math.abs(clientY - dragStartY) > 6) {
+                    dragMoved = true;
+                }
                 const newHeight = window.innerHeight - clientY;
-                // Blocage des dimensions extrêmes (mini 200px, max 80% de l'écran)
-                if (newHeight > 200 && newHeight < window.innerHeight * 0.8) {
+                if (newHeight > window.innerHeight * 0.16 && newHeight < window.innerHeight * 0.88) {
                     rightPanel.style.flex = `0 0 ${newHeight}px`;
                 }
             }
         }
 
         async function updateWeatherData() {
-            loadingDiv.style.visibility = 'visible';
-            let windGrid = document.getElementById('wind-grid');
+            loadingDiv.classList.add('is-active');
+            const windGrid = document.getElementById('wind-grid');
             windGrid.innerHTML = '';
             chartSection.style.display = 'none';
 
@@ -666,25 +1060,20 @@
                 await fetchWeatherData(modelSelect.value, currentDate, currentLat, currentLon);
                 modelSelect.value = weather.model;
 
-                updateActiveLevels();       
+                updateActiveLevels();
                 renderGrid();
                 drawSounding(false);
-
-                document.getElementById('location-altitude').innerText = `\n⛰️${Math.round(weather.elevation)}m`;
-                document.getElementById('location-temperature').innerText = `\n🌡️${Math.round(weather.weatherData.temperature_2m[selectedHourIndex])}°C`;
-            }
-            catch(error) {
+                updateHeaderMeta();
+            } catch (error) {
                 console.log(error);
-                windGrid.innerHTML = `<tr><td style="color: red; padding: 20px; font-size: 13px;">Données indisponibles pour ce lieu/date.</td></tr>`;
-            }
-            finally {
-                loadingDiv.style.visibility = 'hidden';
+                windGrid.innerHTML = `<tr><td style="color: var(--danger-color); padding: 20px; font-size: 13px;">Données indisponibles pour ce lieu/date.</td></tr>`;
+            } finally {
+                loadingDiv.classList.remove('is-active');
             }
         }
 
         // MAP services
         // --------------------------------------------------------------------------------------------------------------------------------------------
-        // Create map layers
         var GeoportailFrance_plan = L.tileLayer('https://data.geopf.fr/wmts?REQUEST=GetTile&SERVICE=WMTS&VERSION=1.0.0&STYLE={style}&TILEMATRIXSET=PM&FORMAT={format}&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', {
             attribution: '<a target="_blank" href="https://www.geoportail.gouv.fr/">Geoportail France</a>',
             bounds: [[-75, -180], [81, 180]],
@@ -715,7 +1104,6 @@
             attribution: 'Tiles &copy; Esri &mdash; Source: Esri, i-cubed, USDA, USGS, AEX, GeoEye, Getmapping, Aerogrid, IGN, IGP, UPR-EGP, and the GIS User Community'
         });
 
-        // Create layer control for map
         var baseMaps = {
             "Geoportail plan": GeoportailFrance_plan,
             "Geoportail sat": GeoportailFrance_orthos,
@@ -726,11 +1114,10 @@
 
         // Mobile responsiveness: Adjust view based on screen width
         // --------------------------------------------------------------------------------------------------------------------------------------------
-        // Function to display compact or normal mode based on screen width
         function toggleCompactView() {
             common.isCompactView = !common.isCompactView;
             document.body.classList.toggle('compact-view', common.isCompactView);
-            toggleViewBtn.innerText = common.isCompactView ? '24h' : '3h';
+            toggleViewBtn.textContent = common.isCompactView ? '24h' : '3h';
             if (weather.weatherData) {
                 updateActiveLevels();
                 renderGrid();
@@ -742,14 +1129,60 @@
         // ------------------------------------------------------------------- MAIN -------------------------------------------------------------------
         // --------------------------------------------------------------------------------------------------------------------------------------------
 
-        // Map initializations
-        // --------------------------------------------------------------------------------------------------------------------------------------------
+        initTheme();
+        onThemeChange(() => {
+            if (weather.weatherData) {
+                drawSounding(false);
+            }
+        });
+
+        // Search & Autocomplete listeners
         searchBtn.addEventListener('click', performSearch);
-        searchInput.addEventListener('keypress', (e) => { if (e.key === 'Enter') performSearch(); });
+        searchClearBtn.addEventListener('click', () => {
+            searchInput.value = '';
+            searchClearBtn.hidden = true;
+            hideSuggestions();
+            searchInput.focus();
+        });
+
+        searchInput.addEventListener('input', () => {
+            const val = searchInput.value.trim();
+            searchClearBtn.hidden = val.length === 0;
+            clearTimeout(suggestDebounceTimer);
+            if (val.length < 3) {
+                hideSuggestions();
+                return;
+            }
+            suggestDebounceTimer = setTimeout(() => fetchSearchSuggestions(val), 300);
+        });
+
+        searchInput.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown' && suggestionItems.length > 0) {
+                e.preventDefault();
+                activeSuggestionIndex = (activeSuggestionIndex + 1) % suggestionItems.length;
+                updateActiveSuggestion();
+            } else if (e.key === 'ArrowUp' && suggestionItems.length > 0) {
+                e.preventDefault();
+                activeSuggestionIndex = (activeSuggestionIndex - 1 + suggestionItems.length) % suggestionItems.length;
+                updateActiveSuggestion();
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                performSearch();
+            } else if (e.key === 'Escape') {
+                hideSuggestions();
+            }
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!searchWrapper.contains(e.target)) {
+                hideSuggestions();
+            }
+        });
 
         geolocBtn.addEventListener('click', () => getGpsLocation());
 
-        const map = L.map('map', {zoomControl: false, layers: [GeoportailFrance_plan],}).setView([currentLat, currentLon], 11);
+        // Map initializations
+        const map = L.map('map', { zoomControl: false, layers: [GeoportailFrance_plan] }).setView([currentLat, currentLon], 11);
 
         window.createMeasureTool(map);
 
@@ -757,7 +1190,7 @@
         layerControl.setPosition('bottomleft');
 
         let marker = L.marker([currentLat, currentLon]).addTo(map);
-        let pioupiouLayer = L.layerGroup().addTo(map);       
+        let pioupiouLayer = L.layerGroup().addTo(map);
 
         loadPioupiouStations(pioupiouLayer);
         setInterval(() => loadPioupiouStations(pioupiouLayer), 5 * 60 * 1000);
@@ -765,46 +1198,61 @@
         map.on('click', setGpsPositionByMapClick);
 
         // Géolocalisation silencieuse au démarrage (après init de la carte et du marqueur)
-        getGpsLocation({ silent: true });        
+        getGpsLocation({ silent: true });
 
-        // Right panel initializations
-        // --------------------------------------------------------------------------------------------------------------------------------------------
-        
-        // Right panel event listeners
+        // Right panel & Config modal listeners
         configBtn.addEventListener('click', openConfig);
+        btnCfgClose.addEventListener('click', closeConfig);
         btnCancel.addEventListener('click', closeConfig);
         btnSave.addEventListener('click', saveConfig);
-        btnPrev.addEventListener('click', () => { currentDate.setDate(currentDate.getDate() - 1); updateDateDisplay(); updateWeatherData(); });
-        btnNext.addEventListener('click', () => { currentDate.setDate(currentDate.getDate() + 1); updateDateDisplay(); updateWeatherData(); });
-        modelSelect.addEventListener('change', () => { updateWeatherData(); });
-        toggleViewBtn.addEventListener('click', toggleCompactView);
-        function callBackOnTableClick() {
-            document.getElementById('location-temperature').innerText = `\n🌡️${Math.round(weather.weatherData.temperature_2m[selectedHourIndex])}°C`;
-        }
-        setCallBackOnClick(callBackOnTableClick);
+        btnReset.addEventListener('click', resetConfig);
 
-        // Check initial screen width and set compact view if necessary for mobile devices
-        if(window.matchMedia('(max-width: 768px)').matches) {
-            toggleCompactView()
+        configBackdrop.addEventListener('click', (e) => {
+            if (e.target === configBackdrop) closeConfig();
+        });
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape' && configBackdrop.classList.contains('is-open')) {
+                closeConfig();
+            }
+        });
+
+        btnPrev.addEventListener('click', () => {
+            currentDate.setDate(currentDate.getDate() - 1);
+            updateDateDisplay();
+            updateWeatherData();
+        });
+        btnNext.addEventListener('click', () => {
+            currentDate.setDate(currentDate.getDate() + 1);
+            updateDateDisplay();
+            updateWeatherData();
+        });
+        btnToday.addEventListener('click', () => {
+            currentDate = new Date();
+            updateDateDisplay();
+            updateWeatherData();
+        });
+
+        modelSelect.addEventListener('change', () => updateWeatherData());
+        toggleViewBtn.addEventListener('click', toggleCompactView);
+
+        setCallBackOnClick(updateHeaderMeta);
+
+        if (window.matchMedia('(max-width: 768px)').matches) {
+            toggleCompactView();
         }
 
         // Resizer logic initialization
-        // --------------------------------------------------------------------------------------------------------------------------------------------
-
-        // Écouteurs d'événements pour lancer le drag
         resizer.addEventListener('mousedown', startResize);
         resizer.addEventListener('touchstart', startResize, { passive: false });
 
-        // Écouteurs pour le suivi du mouvement (sur toute la fenêtre pour ne pas perdre le clic)
         window.addEventListener('mousemove', resize);
         window.addEventListener('touchmove', resize, { passive: true });
 
-        // Écouteurs pour stopper le drag
         window.addEventListener('mouseup', stopResize);
         window.addEventListener('touchend', stopResize);
 
         // Initial fetch of weather data
-        // --------------------------------------------------------------------------------------------------------------------------------------------
         updateDateDisplay();
         updateWeatherData();
     </script>

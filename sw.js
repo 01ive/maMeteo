@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const STATIC_CACHE = `mameteo-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `mameteo-runtime-${CACHE_VERSION}`;
 const API_CACHE = `mameteo-api-${CACHE_VERSION}`;
@@ -26,6 +26,8 @@ const APP_SHELL_ASSETS = [
     './src/table.js',
     './src/table.css',
     './src/tools.js',
+    './src/ui.js',
+    './src/ui.css',
     './src/weather.js'
 ];
 

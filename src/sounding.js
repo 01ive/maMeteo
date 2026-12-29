@@ -55,9 +55,12 @@ function drawSounding(autoScroll = true) {
     }
     const ctx = canvas.getContext('2d');
 
-    const textColor = window.getComputedStyle(canvas)
-        .getPropertyValue('--color-canvas-text')
-        .trim();
+    const computed = window.getComputedStyle(canvas);
+    const textColor = computed.getPropertyValue('--color-canvas-text').trim() || '#334155';
+    const isothermColor = computed.getPropertyValue('--color-isotherm').trim() || 'rgba(100, 116, 139, 0.35)';
+    const stableLapseColor = computed.getPropertyValue('--color-lapse-stable').trim() || '#1e293b';
+    const groundColor = computed.getPropertyValue('--color-ground').trim() || 'rgba(138, 118, 116, 0.55)';
+    const cloudFillColor = computed.getPropertyValue('--color-cloud-fill').trim() || 'rgba(148, 163, 184, 0.32)';
     
     const datasets = [
         {
@@ -95,7 +98,7 @@ function drawSounding(autoScroll = true) {
                     if (lapseRate >= appConfig.lapse3) return lapseRateColor.lapse3; // Orange
                     if (lapseRate >= appConfig.lapse2) return lapseRateColor.lapse2; // Jaune
                     if (lapseRate >= appConfig.lapse1) return lapseRateColor.lapse1; // Vert
-                    return '#000000'; // Noir (< 0.6)
+                    return stableLapseColor; // Stable (< 0.6)
                 }
             }
         }
@@ -193,7 +196,7 @@ function drawSounding(autoScroll = true) {
                     // --- NOUVEAU : Dessiner la grille de température inclinée (Isothermes) ---
                     const skew = appConfig.skewFactor;
                     ctx.save();
-                    ctx.strokeStyle = '#7e7e7e'; // Couleur identique à la grille par défaut
+                    ctx.strokeStyle = isothermColor;
                     ctx.lineWidth = 1;
                     
                     const zBottom = y.min;
@@ -231,7 +234,7 @@ function drawSounding(autoScroll = true) {
                     ctx.save();
                     if (yGround >= chartArea.top && yGround <= chartArea.bottom) {
                         ctx.beginPath();
-                        ctx.fillStyle = '#8a7674';
+                        ctx.fillStyle = groundColor;
                         ctx.fillRect(chartArea.left, chartArea.bottom, chartArea.width, yGround-chartArea.bottom);
                         ctx.stroke();
                     }
@@ -268,11 +271,11 @@ function drawSounding(autoScroll = true) {
                         const yTop = y.getPixelForValue(cloudEndAlt);    
                         
                         ctx.save();
-                        ctx.fillStyle = 'rgba(170, 180, 190, 0.4)';
+                        ctx.fillStyle = cloudFillColor;
                         ctx.fillRect(chartArea.left, yTop, chartArea.right - chartArea.left, yBottom - yTop);
                         
-                        ctx.fillStyle = '#444';
-                        ctx.font = 'bold 60px sans-serif';
+                        ctx.fillStyle = textColor;
+                        ctx.font = 'bold 48px sans-serif';
                         ctx.fillText('☁️', (chartArea.left + 10), yTop + Math.max(15, (yBottom - yTop)/2));
                         ctx.restore();
                     }
@@ -300,7 +303,7 @@ function drawSounding(autoScroll = true) {
                             const lapseRate = (dt / dz) * 100;
                             
                             // Détermination de la couleur selon vos seuils
-                            let color = '#000000';
+                            let color = stableLapseColor;
                             if (lapseRate >= appConfig.lapse5) color = lapseRateColor.lapse5;
                             else if (lapseRate >= appConfig.lapse4) color = lapseRateColor.lapse4;
                             else if (lapseRate >= appConfig.lapse3) color = lapseRateColor.lapse3;

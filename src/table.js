@@ -165,9 +165,9 @@ function renderGrid() {
         thY.innerText = level.alt;
         
         if (level.isSurface) {
-            thY.style.color = '#2980b9';
+            thY.style.color = 'var(--accent-color)';
             thY.style.fontWeight = 'bold';
-            row.style.borderBottom = '2px solid #2980b9';
+            row.style.borderBottom = '2px solid var(--accent-color)';
         }
         row.appendChild(thY);
 
@@ -205,11 +205,8 @@ function renderGrid() {
 
                 if (cloudCoverPercent > 0) {
                     // On utilise le pourcentage calculé pour gérer l'opacité du gris
-                    td.style.backgroundColor = `rgba(170, 180, 190, ${cloudCoverPercent / 100})`;
+                    td.style.backgroundColor = `rgba(148, 163, 184, ${(cloudCoverPercent / 100) * 0.65})`;
                     isCloudy = true;
-                    if (cloudCoverPercent > 50) {
-                        td.style.color = 'white'; // Texte en blanc si le nuage est très dense
-                    }
                 } else {
                     td.style.backgroundColor = 'transparent';
                 }
