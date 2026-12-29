@@ -1184,10 +1184,9 @@
         // Map initializations
         const map = L.map('map', { zoomControl: false, layers: [GeoportailFrance_plan] }).setView([currentLat, currentLon], 11);
 
-        window.createMeasureTool(map);
+        let layerControl = L.control.layers(baseMaps, null, { position: 'bottomleft' }).addTo(map);
 
-        let layerControl = L.control.layers(baseMaps).addTo(map);
-        layerControl.setPosition('bottomleft');
+        window.createMeasureTool(map);
 
         let marker = L.marker([currentLat, currentLon]).addTo(map);
         let pioupiouLayer = L.layerGroup().addTo(map);
