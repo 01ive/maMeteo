@@ -3,33 +3,60 @@ import { getCardinalDirection } from './tools.js';
 
 // Fonctions des Pioupious
 // --------------------------------------------------------------------------------------------------------------------------------------------
+const OWM_WIDGET_SCRIPT_ID = 'owm-widget-script';
+const OWM_WIDGET_SCRIPT_SRC = 'https://www.openwindmap.org/js/widget-v1.js';
+
+function closePioupiouWidget() {
+    const container = document.getElementById('pioupiou-widget-container');
+    if (!container) return;
+    container.style.display = 'none';
+    container.innerHTML = '';
+}
+
 function openPioupiouWidget(stationId) {
     const container = document.getElementById('pioupiou-widget-container');
-    const widgetId = `PP${stationId}`; 
+    if (!container) return;
+
+    const widgetId = `PP${stationId}`;
     container.style.display = 'block';
     container.innerHTML = `
         <div style="padding: 5px; text-align: right; background: #f8f8f8;">
-            <button onclick="document.getElementById('pioupiou-widget-container').style.display='none'" style="cursor:pointer;">✕</button>
+            <button type="button" onclick="closePioupiouWidget()" style="cursor:pointer;" aria-label="Fermer">✕</button>
         </div>
         <div class="owm-widget" data-id="${widgetId}" data-show-live="yes" data-show-2h="yes" data-show-24h="no"></div>
     `;
+
+    const existingScript = document.getElementById(OWM_WIDGET_SCRIPT_ID);
+    if (existingScript) {
+        existingScript.remove();
+    }
+
     const script = document.createElement('script');
-    script.src = "https://www.openwindmap.org/js/widget-v1.js";
+    script.id = OWM_WIDGET_SCRIPT_ID;
+    script.src = OWM_WIDGET_SCRIPT_SRC;
     script.async = true;
     document.body.appendChild(script);
 }
 
+window.openPioupiouWidget = openPioupiouWidget;
+window.closePioupiouWidget = closePioupiouWidget;
+
 async function loadPioupiouStations(pioupiouLayer) {
+    if (!pioupiouLayer) return;
+
     const API_URL = 'https://api.pioupiou.fr/v1/live/all';
     try {
         const response = await fetch(API_URL);
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
         const result = await response.json();
 
-        if (result && result.data) {
+        if (result && Array.isArray(result.data)) {
             pioupiouLayer.clearLayers();
             
             result.data.forEach(station => {
-                if (!station.location || !station.location.latitude || !station.location.longitude) return;
+                if (!station.location || station.location.latitude == null || station.location.longitude == null) return;
 
                 const lat = station.location.latitude;
                 const lon = station.location.longitude;
@@ -61,8 +88,6 @@ async function loadPioupiouStations(pioupiouLayer) {
 
                 const marker = L.marker([lat, lon], { icon: pioupiouIcon }).addTo(pioupiouLayer);
 
-                window.openPioupiouWidget = openPioupiouWidget;
-
                 // Définition de la popup standard
                 // Construction du contenu de la popup avec le nom cliquable
                 const popupContent = `
@@ -88,4 +113,4 @@ async function loadPioupiouStations(pioupiouLayer) {
     } catch (error) { console.error("Erreur lors du chargement des balises Pioupiou :", error); }
 }
 
-export { loadPioupiouStations, openPioupiouWidget };
+export { loadPioupiouStations, openPioupiouWidget, closePioupiouWidget };
